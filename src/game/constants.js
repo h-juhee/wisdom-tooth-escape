@@ -52,6 +52,7 @@ export const DEPTH = {
   playerShadow: 8,
   player: 10,
   effect: 20,
+  overlay: 30,
 };
 
 export const OBSTACLE_TYPES = {
@@ -63,4 +64,6 @@ export const OBSTACLE_TYPES = {
 // Phaser 텍스처 로더에 등록할 때 쓰는 공용 키 값입니다.
 export const TEXTURE_KEYS = {
   PLAYER: "player-tooth",
+  FOOD_CHOCOLATE: "food-chocolate",
+  OBSTACLE_GERM: "obstacle-germ",
 };

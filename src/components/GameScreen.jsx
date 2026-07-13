@@ -14,6 +14,7 @@ function GameScreen({ hospitalConfig, onGameEnd }) {
     timeLeft: gameConfig.timeLimitSeconds,
     health: gameConfig.maxHealth,
     isSlowed: false,
+    phase: "memorizing",
   });
 
   useEffect(() => {
@@ -21,9 +22,15 @@ function GameScreen({ hospitalConfig, onGameEnd }) {
       return undefined;
     }
 
+    const reduceMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
     const game = createGame({
       parent: containerRef.current,
       hospitalConfig,
+      reduceMotion,
       callbacks: {
         onHudUpdate: (nextHud) => setHud(nextHud),
         onGameEnd: (result) => {
@@ -44,15 +51,17 @@ function GameScreen({ hospitalConfig, onGameEnd }) {
   }, [hospitalConfig]);
 
   const hearts = Array.from({ length: gameConfig.maxHealth }, (_, index) => index < hud.health);
+  const isMemorizePhase = hud.phase === "memorizing" || hud.phase === "countdown";
+  const timeLabel = isMemorizePhase ? "기억하기" : `${hud.timeLeft}s`;
 
   return (
     <section className="screen game-screen" aria-label="사랑니 탈출 게임 화면">
       <div className="game-hud" role="status">
         <div className="hud-time">
           <span className="hud-time-icon" aria-hidden="true">
-            ⏱
+            {isMemorizePhase ? "🧠" : "⏱"}
           </span>
-          <span className="hud-time-value">{hud.timeLeft}s</span>
+          <span className="hud-time-value">{timeLabel}</span>
         </div>
         <div className="hud-hearts" aria-label={`남은 체력 ${hud.health}`}>
           {hearts.map((filled, index) => (

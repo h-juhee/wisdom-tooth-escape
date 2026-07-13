@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { COLORS, DEPTH, OBSTACLE_TYPES } from "../constants";
+import { COLORS, DEPTH, OBSTACLE_TYPES, TEXTURE_KEYS } from "../constants";
 import { gameConfig } from "../../config/gameConfig";
 
 const FOOD_RADIUS = 12;
@@ -49,9 +49,17 @@ function drawSeed(scene, radius) {
   return gfx;
 }
 
-const FOOD_VARIANTS = [drawLeaf, drawCrumb, drawSeed];
+// 초콜릿 (이미지 스프라이트)
+function drawChocolate(scene, radius) {
+  const sprite = scene.add.sprite(0, 0, TEXTURE_KEYS.FOOD_CHOCOLATE);
+  const size = radius * 2.3;
+  sprite.setDisplaySize(size, size);
+  return sprite;
+}
 
-// 음식물: 채소 잎 / 빵 부스러기 / 고기·씨앗 조각 중 하나를 무작위로 그립니다.
+const FOOD_VARIANTS = [drawLeaf, drawCrumb, drawSeed, drawChocolate];
+
+// 음식물: 채소 잎 / 빵 부스러기 / 고기·씨앗 조각 / 초콜릿 중 하나를 무작위로 그립니다.
 // 닿으면 체력 대신 이동 속도만 잠시 감소시키는 가벼운 방해 요소입니다.
 export function createFood(scene, x, y) {
   const container = scene.add.container(x, y);

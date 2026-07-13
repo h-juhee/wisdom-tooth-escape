@@ -6,7 +6,10 @@ import { createNerve, createInflammation } from "../entities/createObstacles";
 import { createFood } from "../entities/createFood";
 import { createBackground, getPathwayBounds } from "../entities/createBackground";
 import { createExit } from "../entities/createExit";
+import { createMemoryOverlay } from "../entities/createMemoryOverlay";
 import playerToothUrl from "../../assets/player-tooth.png";
+import foodChocolateUrl from "../../assets/food-chocolate.png";
+import obstacleGermUrl from "../../assets/obstacle-germ.png";
 
 const MAX_NERVES = 4;
 const MAX_INFLAMMATIONS = 4;
@@ -19,6 +22,15 @@ const EXIT_SAFE_MARGIN = 60;
 const START_SAFE_MARGIN = 150;
 const SPAWN_ATTEMPTS = 6;
 
+// 게임 단계: memorizing(장애물 공개) -> countdown(3,2,1) -> playing(실제 플레이) -> finished(종료)
+// 단계별로 이동/충돌/타이머를 이 값 하나로 통제합니다.
+const PHASE = {
+  MEMORIZING: "memorizing",
+  COUNTDOWN: "countdown",
+  PLAYING: "playing",
+  FINISHED: "finished",
+};
+
 export class MainGameScene extends Phaser.Scene {
   constructor() {
     super("MainGameScene");
@@ -27,6 +39,10 @@ export class MainGameScene extends Phaser.Scene {
   init(data) {
     this.hospitalConfig = data.hospitalConfig;
     this.callbacks = data.callbacks || {};
+    this.reduceMotion = Boolean(data.reduceMotion);
+
+    this.phase = PHASE.MEMORIZING;
+    this.hintUsed = false;
 
     this.health = gameConfig.maxHealth;
     this.timeLeftMs = gameConfig.timeLimitSeconds * 1000;
@@ -34,7 +50,6 @@ export class MainGameScene extends Phaser.Scene {
 
     this.isSlowed = false;
     this.speedMultiplier = 1;
-    this.isGameOver = false;
     this.nearExitShown = false;
 
     this.pointerActive = false;
@@ -46,6 +61,8 @@ export class MainGameScene extends Phaser.Scene {
 
   preload() {
     this.load.image(TEXTURE_KEYS.PLAYER, playerToothUrl);
+    this.load.image(TEXTURE_KEYS.FOOD_CHOCOLATE, foodChocolateUrl);
+    this.load.image(TEXTURE_KEYS.OBSTACLE_GERM, obstacleGermUrl);
   }
 
   create() {
@@ -57,6 +74,7 @@ export class MainGameScene extends Phaser.Scene {
     createBackground(this);
     this.exit = createExit(this);
     this.createNearExitText();
+    this.createHintText();
 
     this.player = createPlayer(this, worldWidth / 2, worldHeight - playerRadius - 24);
     this.player.container.body.setCollideWorldBounds(true);
@@ -71,9 +89,12 @@ export class MainGameScene extends Phaser.Scene {
     this.physics.add.overlap(this.player.container, this.exit.zone, this.handleSuccess, null, this);
 
     this.setupInput();
-    this.setupSpawnTimers();
+    this.spawnInitialObstacles();
+
+    this.memoryOverlay = createMemoryOverlay(this, { reduceMotion: this.reduceMotion });
 
     this.reportHud(true);
+    this.startMemorizeSequence();
   }
 
   createNearExitText() {
@@ -89,6 +110,21 @@ export class MainGameScene extends Phaser.Scene {
     this.nearExitText.setOrigin(0.5);
     this.nearExitText.setDepth(DEPTH.effect);
     this.nearExitText.setAlpha(0);
+  }
+
+  createHintText() {
+    const { worldWidth, exitZoneHeight } = gameConfig;
+    this.hintText = this.add.text(worldWidth / 2, exitZoneHeight + 92, "마지막 힌트!", {
+      fontFamily: "sans-serif",
+      fontSize: "15px",
+      fontStyle: "bold",
+      color: "#d6244c",
+      stroke: "#ffffff",
+      strokeThickness: 4,
+    });
+    this.hintText.setOrigin(0.5);
+    this.hintText.setDepth(DEPTH.effect);
+    this.hintText.setAlpha(0);
   }
 
   setupInput() {
@@ -128,33 +164,150 @@ export class MainGameScene extends Phaser.Scene {
     this.pointerActive = false;
   }
 
-  setupSpawnTimers() {
-    const { nerveSpawnIntervalMs, inflammationSpawnIntervalMs, foodSpawnIntervalMs } = gameConfig;
+  // ===== 기억력 단계 시퀀스 =====
 
-    this.time.addEvent({
-      delay: nerveSpawnIntervalMs,
-      loop: true,
-      callback: () => this.spawnObstacle(OBSTACLE_TYPES.NERVE),
-    });
-    this.time.addEvent({
-      delay: inflammationSpawnIntervalMs,
-      loop: true,
-      callback: () => this.spawnObstacle(OBSTACLE_TYPES.INFLAMMATION),
-    });
-    this.time.addEvent({
-      delay: foodSpawnIntervalMs,
-      loop: true,
-      callback: () => this.spawnObstacle(OBSTACLE_TYPES.FOOD),
-    });
+  startMemorizeSequence() {
+    this.phase = PHASE.MEMORIZING;
+    this.showAllObstaclesInstant();
+    this.memoryOverlay.setMemorizeText();
+    this.memoryOverlay.setVisible(true);
+    this.reportHud(true);
 
-    // 시작하자마자 몇 개는 미리 배치해 첫 화면이 비어 보이지 않게 합니다.
-    this.spawnObstacle(OBSTACLE_TYPES.INFLAMMATION);
-    this.spawnObstacle(OBSTACLE_TYPES.NERVE);
+    this.time.delayedCall(gameConfig.memoryPreviewDuration, () => this.startCountdown());
+  }
+
+  startCountdown() {
+    this.phase = PHASE.COUNTDOWN;
+    this.reportHud(true);
+
+    let count = 3;
+    this.memoryOverlay.setCountdown(count);
+
+    const tick = () => {
+      count -= 1;
+      if (count <= 0) {
+        this.startFadeOutObstacles();
+        return;
+      }
+      this.memoryOverlay.setCountdown(count);
+      this.time.delayedCall(gameConfig.countdownStepDuration, tick);
+    };
+
+    this.time.delayedCall(gameConfig.countdownStepDuration, tick);
+  }
+
+  startFadeOutObstacles() {
+    this.memoryOverlay.setVisible(false);
+    this.fadeAllObstaclesTo(gameConfig.hiddenObstacleAlpha, gameConfig.memoryFadeDuration);
+    this.time.delayedCall(gameConfig.memoryFadeDuration, () => this.showStartAnnounce());
+  }
+
+  showStartAnnounce() {
+    this.memoryOverlay.setStartText();
+    this.memoryOverlay.setVisible(true);
+    this.time.delayedCall(gameConfig.startAnnounceDuration, () => this.beginPlaying());
+  }
+
+  beginPlaying() {
+    this.memoryOverlay.setVisible(false);
+    this.phase = PHASE.PLAYING;
+    this.reportHud(true);
+  }
+
+  // ===== 장애물 표시/숨김 유틸 =====
+
+  forEachObstacleContainer(callback) {
+    [this.nerveGroup, this.inflammationGroup, this.foodGroup].forEach((group) => {
+      group.getChildren().forEach(callback);
+    });
+  }
+
+  // 개별 장애물에 걸려 있는 재표시용 타이머/트윈을 정리합니다.
+  // (다시 부딪히거나 힌트가 겹쳐 발동될 때 alpha 상태가 꼬이지 않도록 항상 이 함수를 먼저 호출합니다.)
+  clearObstacleRevealState(container) {
+    if (container._revealHideTimer) {
+      container._revealHideTimer.remove(false);
+      container._revealHideTimer = null;
+    }
+    if (container._revealFadeTween) {
+      container._revealFadeTween.stop();
+      container._revealFadeTween = null;
+    }
+  }
+
+  showAllObstaclesInstant() {
+    this.forEachObstacleContainer((container) => {
+      this.clearObstacleRevealState(container);
+      container.alpha = 1;
+    });
+  }
+
+  fadeAllObstaclesTo(alpha, duration) {
+    this.forEachObstacleContainer((container) => {
+      this.clearObstacleRevealState(container);
+      container._revealFadeTween = this.tweens.add({
+        targets: container,
+        alpha,
+        duration,
+        onComplete: () => {
+          container._revealFadeTween = null;
+        },
+      });
+    });
+  }
+
+  // 충돌한 장애물 하나만 즉시 선명하게 보여주고, duration 이후 다시 희미하게 되돌립니다.
+  revealObstacle(container, duration) {
+    this.clearObstacleRevealState(container);
+    container.alpha = 1;
+    container._revealHideTimer = this.time.delayedCall(duration, () => {
+      container._revealHideTimer = null;
+      if (this.phase !== PHASE.PLAYING) return;
+      container._revealFadeTween = this.tweens.add({
+        targets: container,
+        alpha: gameConfig.hiddenObstacleAlpha,
+        duration: 250,
+        onComplete: () => {
+          container._revealFadeTween = null;
+        },
+      });
+    });
+  }
+
+  // 체력이 1개만 남으면 한 게임당 한 번, 전체 장애물을 잠깐 다시 보여줍니다.
+  triggerLastHealthHint() {
+    if (this.hintUsed) return;
+    this.hintUsed = true;
+
+    this.showAllObstaclesInstant();
+    this.tweens.killTweensOf(this.hintText);
+    this.tweens.add({ targets: this.hintText, alpha: 1, duration: 200 });
+
+    this.time.delayedCall(gameConfig.lastHealthHintDuration, () => {
+      this.tweens.killTweensOf(this.hintText);
+      this.tweens.add({ targets: this.hintText, alpha: 0, duration: 300 });
+      if (this.phase !== PHASE.PLAYING) return;
+      this.fadeAllObstaclesTo(gameConfig.hiddenObstacleAlpha, 300);
+    });
+  }
+
+  // ===== 장애물 스폰 (게임 시작 시 한 번에 배치, 플레이 중 추가 스폰 없음) =====
+
+  spawnInitialObstacles() {
+    for (let i = 0; i < MAX_NERVES; i += 1) {
+      this.spawnObstacle(OBSTACLE_TYPES.NERVE);
+    }
+    for (let i = 0; i < MAX_INFLAMMATIONS; i += 1) {
+      this.spawnObstacle(OBSTACLE_TYPES.INFLAMMATION);
+    }
+    for (let i = 0; i < MAX_FOODS; i += 1) {
+      this.spawnObstacle(OBSTACLE_TYPES.FOOD);
+    }
   }
 
   // 모든 기존 장애물(종류 무관)과 최소 거리를 두고, 통로 폭 안쪽에,
   // 출구/시작 지점 안전 구역을 피해 스폰 위치를 찾습니다.
-  // 적당한 자리를 못 찾으면 null을 반환하고, 그 스폰 주기는 건너뜁니다.
+  // 적당한 자리를 못 찾으면 null을 반환하고, 그 장애물은 건너뜁니다.
   findSpawnPosition() {
     const { worldWidth, worldHeight, exitZoneHeight } = gameConfig;
     const topLimit = exitZoneHeight + EXIT_SAFE_MARGIN;
@@ -190,8 +343,6 @@ export class MainGameScene extends Phaser.Scene {
   }
 
   spawnObstacle(type) {
-    if (this.isGameOver) return;
-
     const position = this.findSpawnPosition();
     if (!position) return;
     const { x, y } = position;
@@ -208,22 +359,29 @@ export class MainGameScene extends Phaser.Scene {
     }
   }
 
-  handleHazardHit() {
-    if (this.isGameOver || this.player.isInvincible) return;
+  // ===== 충돌 처리 =====
+
+  handleHazardHit(_player, obstacleContainer) {
+    if (this.phase !== PHASE.PLAYING || this.player.isInvincible) return;
 
     this.health -= 1;
     this.player.playHitEffect();
     this.player.setInvincible(true);
+    this.revealObstacle(obstacleContainer, gameConfig.hitRevealDuration);
     this.reportHud(true);
 
     if (this.invincibleTimerEvent) {
       this.invincibleTimerEvent.remove(false);
     }
     this.invincibleTimerEvent = this.time.delayedCall(gameConfig.invincibilityDurationMs, () => {
-      if (this.isGameOver) return;
+      if (this.phase !== PHASE.PLAYING) return;
       this.player.setInvincible(false);
       this.invincibleTimerEvent = null;
     });
+
+    if (this.health === 1) {
+      this.triggerLastHealthHint();
+    }
 
     if (this.health <= 0) {
       this.handleFail();
@@ -231,9 +389,11 @@ export class MainGameScene extends Phaser.Scene {
   }
 
   handleFoodHit(_player, foodContainer) {
-    if (this.isGameOver) return;
+    if (this.phase !== PHASE.PLAYING || foodContainer._consumed) return;
+    foodContainer._consumed = true;
 
-    this.foodGroup.remove(foodContainer, true, true);
+    this.clearObstacleRevealState(foodContainer);
+    foodContainer.alpha = 1;
 
     this.isSlowed = true;
     this.speedMultiplier = gameConfig.slowSpeedMultiplier;
@@ -243,26 +403,31 @@ export class MainGameScene extends Phaser.Scene {
       this.slowTimerEvent.remove(false);
     }
     this.slowTimerEvent = this.time.delayedCall(gameConfig.slowDurationMs, () => {
-      if (this.isGameOver) return;
+      if (this.phase !== PHASE.PLAYING) return;
       this.isSlowed = false;
       this.speedMultiplier = 1;
       this.slowTimerEvent = null;
       this.reportHud(true);
     });
+
+    // 잠깐 보여준 뒤 기존 방식대로 제거합니다.
+    this.time.delayedCall(gameConfig.hitRevealDuration, () => {
+      this.foodGroup.remove(foodContainer, true, true);
+    });
   }
 
   handleSuccess() {
-    if (this.isGameOver) return;
+    if (this.phase !== PHASE.PLAYING) return;
     this.finishGame("success");
   }
 
   handleFail() {
-    if (this.isGameOver) return;
+    if (this.phase !== PHASE.PLAYING) return;
     this.finishGame("fail");
   }
 
   finishGame(result) {
-    this.isGameOver = true;
+    this.phase = PHASE.FINISHED;
 
     const elapsedSeconds = Math.min(
       gameConfig.timeLimitSeconds,
@@ -297,6 +462,7 @@ export class MainGameScene extends Phaser.Scene {
         timeLeft: seconds,
         health: Math.max(0, this.health),
         isSlowed: this.isSlowed,
+        phase: this.phase,
       });
     }
   }
@@ -334,7 +500,7 @@ export class MainGameScene extends Phaser.Scene {
   }
 
   checkNearExit() {
-    if (this.nearExitShown || this.isGameOver) return;
+    if (this.nearExitShown || this.phase !== PHASE.PLAYING) return;
     if (this.player.container.y <= gameConfig.exitZoneHeight + gameConfig.exitNearThreshold) {
       this.nearExitShown = true;
       this.exit.setNear();
@@ -352,7 +518,7 @@ export class MainGameScene extends Phaser.Scene {
   }
 
   update(time, delta) {
-    if (this.isGameOver) return;
+    if (this.phase !== PHASE.PLAYING) return;
 
     this.timeLeftMs -= delta;
     if (this.timeLeftMs <= 0) {

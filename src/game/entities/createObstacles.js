@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { COLORS, DEPTH, OBSTACLE_TYPES } from "../constants";
+import { COLORS, DEPTH, OBSTACLE_TYPES, TEXTURE_KEYS } from "../constants";
 import { gameConfig } from "../../config/gameConfig";
 import { drawGlowLayers, sampleQuadraticBezier, strokePointsPath } from "../utils/drawHelpers";
 
@@ -8,10 +8,12 @@ const NERVE_HEIGHT = 34;
 const NERVE_DRIFT_SPEED = 10; // 신경은 다른 장애물보다 훨씬 느리게, 거의 고정된 느낌으로 움직입니다.
 
 const INFLAMMATION_RADIUS = 22;
+// 염증 시각 표현 중 세균 캐릭터 이미지가 선택될 확률 (나머지는 기존 도형 덩어리)
+const GERM_VARIANT_CHANCE = 0.5;
 
-// 장애물은 모두 Phaser Graphics로 그린 임시 도형입니다.
-// 추후 PNG/WebP 이미지로 교체할 때는 각 create*() 함수 안의 Graphics 그리기 코드만
-// scene.add.sprite(...) 호출로 바꾸면 되고, 이동/충돌 로직은 그대로 재사용할 수 있습니다.
+// 신경은 아직 Phaser Graphics 도형이고, 염증은 도형/이미지 스프라이트를 무작위로 섞어 씁니다.
+// 추후 이미지를 더 추가할 때는 각 create*() 함수 안의 draw*() 헬퍼만 늘리면 되고,
+// 이동/충돌 로직은 그대로 재사용할 수 있습니다.
 
 function randomVelocity(speed) {
   const angle = Phaser.Math.FloatBetween(0, Math.PI * 2);
@@ -87,16 +89,8 @@ export function createNerve(scene, x, y) {
   return container;
 }
 
-// 염증: 여러 원이 뭉친 울퉁불퉁한 형태. 신경과 형태가 완전히 다르게 보이도록
-// 둥근 덩어리 + 부종 점으로 표현하고, 천천히 확대·축소되는 맥박 효과를 유지합니다.
-export function createInflammation(scene, x, y) {
-  const r = INFLAMMATION_RADIUS;
-  const container = scene.add.container(x, y);
-  container.setDepth(DEPTH.obstacle);
-
-  const glow = scene.add.graphics();
-  drawGlowLayers(glow, 0, 0, r * 2, r * 2, COLORS.inflammationGlow, 2, 0.1);
-
+// 염증 도형 덩어리 (원 여러 개를 겹친 울퉁불퉁한 형태)
+function drawInflammationBlob(scene, r) {
   const body = scene.add.graphics();
   body.fillStyle(COLORS.inflammationBody, 1);
   body.fillCircle(0, 0, r);
@@ -115,7 +109,31 @@ export function createInflammation(scene, x, y) {
   body.fillCircle(-r * 0.1, r * 0.62, 2.5);
   body.fillCircle(r * 0.1, -r * 0.62, 2.5);
 
-  container.add([glow, body]);
+  return body;
+}
+
+// 염증 세균 캐릭터 이미지 (이미지 안에 여백이 있어 반지름보다 넉넉하게 표시)
+function drawGermSprite(scene, r) {
+  const sprite = scene.add.sprite(0, 0, TEXTURE_KEYS.OBSTACLE_GERM);
+  const displayHeight = r * 3.2;
+  const displayWidth = displayHeight * (2 / 3);
+  sprite.setDisplaySize(displayWidth, displayHeight);
+  return sprite;
+}
+
+// 염증: 신경과 형태가 완전히 다르게 보이도록, 절반은 울퉁불퉁한 도형 덩어리로,
+// 절반은 세균 캐릭터 이미지로 무작위 표시합니다. 천천히 확대·축소되는 맥박 효과는 공통입니다.
+export function createInflammation(scene, x, y) {
+  const r = INFLAMMATION_RADIUS;
+  const container = scene.add.container(x, y);
+  container.setDepth(DEPTH.obstacle);
+
+  const glow = scene.add.graphics();
+  drawGlowLayers(glow, 0, 0, r * 2, r * 2, COLORS.inflammationGlow, 2, 0.1);
+
+  const visual = Math.random() < GERM_VARIANT_CHANCE ? drawGermSprite(scene, r) : drawInflammationBlob(scene, r);
+
+  container.add([glow, visual]);
 
   scene.tweens.add({
     targets: container,
