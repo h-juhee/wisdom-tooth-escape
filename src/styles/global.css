@@ -1,0 +1,466 @@
+:root {
+  --color-primary: #5678e8;
+  --color-secondary: #fff1d6;
+  --color-accent: #ff7b6b;
+
+  --color-bg: #f7f4ee;
+  --color-card: #ffffff;
+  --color-text: #2b2b33;
+  --color-text-muted: #6b6b76;
+  --color-border: #ece9e2;
+
+  --color-gum: #ffe3e8;
+  --color-pathway: #fff2ec;
+  --color-hud-bg: rgba(255, 255, 255, 0.72);
+  --color-warning: #d6244c;
+
+  --radius-md: 14px;
+  --radius-lg: 20px;
+
+  --font-sans: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, -apple-system,
+    "Segoe UI", Roboto, sans-serif;
+
+  color-scheme: light;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-text);
+  min-height: 100svh;
+  line-height: 1.5;
+}
+
+#root {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* 앱 전체를 모바일에서는 화면 전체 너비, 데스크톱에서는 최대 480px로 가운데 정렬합니다. */
+.app-shell {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+/* 게임 플레이 화면에서는 카드가 뷰포트 높이만큼 늘어나지 않고
+   콘텐츠 높이에 맞게 표시되도록 stretch 대신 상단 정렬을 사용합니다. */
+.app-shell[data-screen="playing"] {
+  align-items: flex-start;
+}
+
+.app-frame {
+  width: 100%;
+  max-width: 480px;
+  min-height: 100svh;
+  background: var(--color-card);
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+
+@media (min-width: 481px) {
+  .app-frame {
+    min-height: min(100svh, 900px);
+    margin: 16px 0;
+    border-radius: var(--radius-lg);
+  }
+}
+
+/* 게임 플레이 화면에서는 콘텐츠 높이에 맞춰 카드 높이가 줄어들도록
+   강제 최소 높이를 해제합니다 (캔버스 아래 불필요한 흰 여백 방지). */
+.app-frame[data-screen="playing"] {
+  min-height: auto;
+}
+
+.screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 28px 24px 32px;
+  text-align: center;
+}
+
+.screen-title {
+  font-size: 26px;
+  font-weight: 800;
+  margin: 0;
+  color: var(--color-text);
+}
+
+.screen-description {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.section-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 0 0 12px;
+  align-self: flex-start;
+}
+
+/* 버튼 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px 20px;
+  border-radius: 999px;
+  border: none;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-large {
+  width: 100%;
+  font-size: 17px;
+}
+
+.btn-primary {
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+.btn-secondary {
+  background: var(--color-secondary);
+  color: #6b4a1f;
+  border: 1px solid var(--color-accent);
+}
+
+/* 인트로 */
+.hospital-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+}
+
+.hospital-logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.hospital-logo--placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-primary);
+  color: #fff;
+  font-weight: 800;
+}
+
+.hospital-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+.intro-hero {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: var(--color-gum);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 56px;
+  margin-top: 8px;
+}
+
+.intro-duration {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-muted);
+  background: var(--color-secondary);
+  padding: 6px 14px;
+  border-radius: 999px;
+}
+
+/* 안내 화면 */
+.guide-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: left;
+}
+
+.guide-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--color-bg);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  font-size: 15px;
+}
+
+.guide-icon {
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+/* 게임 화면: 게임판이 하나의 완성된 UI로 보이도록 HUD와 캔버스를 같은 톤으로 묶습니다. */
+.game-screen {
+  flex: none;
+  padding: 12px 14px 14px;
+  gap: 10px;
+}
+
+.game-hud {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--color-hud-bg);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 2px 10px rgba(80, 40, 30, 0.06);
+  backdrop-filter: blur(6px);
+}
+
+.hud-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.hud-time-icon {
+  font-size: 18px;
+}
+
+.hud-hearts {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.heart {
+  font-size: 19px;
+  line-height: 1;
+}
+
+.heart-empty {
+  opacity: 0.32;
+}
+
+.game-board {
+  position: relative;
+  width: 100%;
+}
+
+.hud-slow-badge {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(255, 241, 214, 0.95);
+  color: #a5690f;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  pointer-events: none;
+}
+
+.game-canvas-wrap {
+  width: 100%;
+  height: min(68vh, 640px);
+  margin: 0 auto;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  touch-action: none;
+  background: var(--color-pathway);
+}
+
+.game-canvas-wrap canvas {
+  touch-action: none;
+  display: block;
+}
+
+/* 결과 화면 */
+.result-badge {
+  align-self: center;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 6px 14px;
+  border-radius: 999px;
+}
+
+.result-badge--success {
+  background: #e3f3e6;
+  color: #2f8a44;
+}
+
+.result-badge--fail {
+  background: #fdeceb;
+  color: var(--color-warning);
+}
+
+.result-stats {
+  width: 100%;
+  display: flex;
+  gap: 12px;
+  margin: 4px 0;
+}
+
+.result-stat {
+  flex: 1;
+  background: var(--color-bg);
+  border-radius: var(--radius-md);
+  padding: 12px;
+}
+
+.result-stat dt {
+  font-size: 12px;
+  color: var(--color-text-muted);
+  margin-bottom: 4px;
+}
+
+.result-stat dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+/* 발치 전 확인 포인트 */
+.checkpoint-section {
+  width: 100%;
+  text-align: left;
+  margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border);
+}
+
+.checkpoint-list {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.checkpoint-item {
+  background: var(--color-bg);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+
+.checkpoint-label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.checkpoint-label input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  accent-color: var(--color-primary);
+}
+
+.checkpoint-guidance {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-primary);
+  background: var(--color-secondary);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+}
+
+/* 상담 CTA */
+.reservation-cta {
+  width: 100%;
+  text-align: left;
+  margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border);
+}
+
+.reservation-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reservation-notice-toast {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--color-warning);
+  background: #fdeceb;
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+}
+
+.reservation-disclaimer {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+/* 모션 최소화 설정 존중 */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
