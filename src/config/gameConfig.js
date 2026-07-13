@@ -15,7 +15,7 @@ export const gameConfig = {
   countdownStepDuration: 800, // 3, 2, 1 숫자 하나당 표시 시간(ms)
   memoryFadeDuration: 500, // 장애물이 서서히 희미해지는 시간(ms)
   startAnnounceDuration: 800, // "탈출 시작!" 문구가 표시되는 시간(ms)
-  hiddenObstacleAlpha: 0.03, // 암기 시간이 끝난 뒤 장애물이 남기는 아주 옅은 흔적
+  hiddenObstacleAlpha: 0, // 암기 시간이 끝난 뒤 장애물을 완전히 숨김 (0이면 흔적 없이 사라짐)
   hitRevealDuration: 700, // 충돌한 장애물이 다시 선명하게 보이는 시간(ms)
   lastHealthHintDuration: 1000, // 마지막 체력에서 전체 장애물을 다시 보여주는 시간(ms)
 

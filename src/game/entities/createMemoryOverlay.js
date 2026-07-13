@@ -1,12 +1,14 @@
 import { DEPTH } from "../constants";
 import { gameConfig } from "../../config/gameConfig";
 
-const CARD_WIDTH_RATIO = 0.82;
-const CARD_HEIGHT = 172;
+const CARD_WIDTH_RATIO = 0.68;
+const CARD_HEIGHT = 132;
 
 // 암기 단계에서 화면 중앙에 표시되는 안내 카드입니다.
-// 게임판 전체를 가리지 않도록 카드 크기를 제한하고, 뒤쪽 스크림은 아주 옅게 유지해
-// 장애물이 카드 주변에서 계속 보이도록 합니다.
+// 장애물은 통로 중앙 대부분에 걸쳐 무작위로 배치되기 때문에, 카드를 완전 불투명하게
+// 그리면 그 뒤 장애물이 통째로 가려질 수 있습니다. 그래서 카드 크기를 줄이고
+// 반투명하게 처리해, 카드 뒤에 장애물이 있어도 은은하게 비쳐 보이도록 합니다.
+// 텍스트는 흰색 외곽선(stroke)을 둘러 어떤 배경 위에서도 읽히게 합니다.
 export function createMemoryOverlay(scene, options = {}) {
   const reduceMotion = Boolean(options.reduceMotion);
   const { worldWidth, worldHeight } = gameConfig;
@@ -19,47 +21,55 @@ export function createMemoryOverlay(scene, options = {}) {
 
   // 화면을 어둡게 덮지 않는 아주 옅은 스크림 (장애물이 계속 보이도록 낮은 불투명도 유지)
   const scrim = scene.add.graphics();
-  scrim.fillStyle(0x2a1f22, 0.08);
+  scrim.fillStyle(0x2a1f22, 0.06);
   scrim.fillRect(-worldWidth / 2, -worldHeight / 2, worldWidth, worldHeight);
 
   const card = scene.add.graphics();
-  card.fillStyle(0xffffff, 0.95);
+  card.fillStyle(0xffffff, 0.55);
   card.fillRoundedRect(-cardWidth / 2, -CARD_HEIGHT / 2, cardWidth, CARD_HEIGHT, 20);
-  card.lineStyle(2, 0xffe0d6, 1);
+  card.lineStyle(2, 0xffffff, 0.9);
   card.strokeRoundedRect(-cardWidth / 2, -CARD_HEIGHT / 2, cardWidth, CARD_HEIGHT, 20);
 
-  const title = scene.add.text(0, -CARD_HEIGHT / 2 + 42, "", {
+  const textStroke = { stroke: "#ffffff", strokeThickness: 5 };
+
+  const title = scene.add.text(0, -CARD_HEIGHT / 2 + 32, "", {
     fontFamily: "sans-serif",
-    fontSize: "19px",
+    fontSize: "17px",
     fontStyle: "bold",
     color: "#2b2b33",
     align: "center",
-    wordWrap: { width: cardWidth - 28 },
+    wordWrap: { width: cardWidth - 20 },
+    ...textStroke,
   });
   title.setOrigin(0.5);
 
-  const subtitle = scene.add.text(0, -CARD_HEIGHT / 2 + 78, "", {
+  const subtitle = scene.add.text(0, -CARD_HEIGHT / 2 + 60, "", {
     fontFamily: "sans-serif",
-    fontSize: "13px",
+    fontSize: "12px",
+    fontStyle: "bold",
     color: "#6b6b76",
     align: "center",
-    wordWrap: { width: cardWidth - 28 },
+    wordWrap: { width: cardWidth - 20 },
+    ...textStroke,
+    strokeThickness: 4,
   });
   subtitle.setOrigin(0.5);
 
-  const countdownText = scene.add.text(0, 38, "", {
+  const countdownText = scene.add.text(0, 26, "", {
     fontFamily: "sans-serif",
-    fontSize: "42px",
+    fontSize: "36px",
     fontStyle: "bold",
     color: "#5678e8",
+    ...textStroke,
   });
   countdownText.setOrigin(0.5);
 
-  const startText = scene.add.text(0, 10, "", {
+  const startText = scene.add.text(0, 6, "", {
     fontFamily: "sans-serif",
-    fontSize: "26px",
+    fontSize: "22px",
     fontStyle: "bold",
     color: "#5678e8",
+    ...textStroke,
   });
   startText.setOrigin(0.5);
 
