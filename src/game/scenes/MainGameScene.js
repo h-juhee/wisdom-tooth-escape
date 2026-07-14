@@ -2,7 +2,12 @@ import Phaser from "phaser";
 import { gameConfig } from "../../config/gameConfig";
 import { COLORS, DEPTH, OBSTACLE_TYPES, TEXTURE_KEYS } from "../constants";
 import { createPlayer } from "../entities/createPlayer";
-import { createNerve, createInflammation } from "../entities/createObstacles";
+import {
+  createNerve,
+  createInflammation,
+  NERVE_FOOTPRINT,
+  INFLAMMATION_FOOTPRINT_RADIUS,
+} from "../entities/createObstacles";
 import { createFood } from "../entities/createFood";
 import { createBackground, getPathwayBounds } from "../entities/createBackground";
 import { createExit } from "../entities/createExit";
@@ -20,7 +25,11 @@ const MIN_OBSTACLE_DISTANCE = 60;
 // 출구 바로 아래 / 캐릭터 시작 지점 주변은 스폰하지 않는 안전 구역입니다.
 const EXIT_SAFE_MARGIN = 60;
 const START_SAFE_MARGIN = 150;
-const SPAWN_ATTEMPTS = 6;
+const SPAWN_ATTEMPTS = 30;
+
+// 경로 확보 검사(BFS)에 쓰는 격자 간격입니다. 플레이어 반지름(36)보다 훨씬 촘촘해야
+// 실제로 지나갈 수 있는 틈을 놓치지 않습니다.
+const PATH_GRID_STEP = 8;
 
 // 게임 단계: memorizing(장애물 공개) -> countdown(3,2,1) -> playing(실제 플레이) -> finished(종료)
 // 단계별로 이동/충돌/타이머를 이 값 하나로 통제합니다.
@@ -82,6 +91,8 @@ export class MainGameScene extends Phaser.Scene {
     this.nerveGroup = this.physics.add.group();
     this.inflammationGroup = this.physics.add.group();
     this.foodGroup = this.physics.add.group();
+    // 신경/염증만 기록합니다 (음식은 부딪혀도 탈출 자체를 막지 않으므로 경로 검사 대상에서 제외).
+    this.hazardFootprints = [];
 
     this.physics.add.overlap(this.player.container, this.nerveGroup, this.handleHazardHit, null, this);
     this.physics.add.overlap(this.player.container, this.inflammationGroup, this.handleHazardHit, null, this);
@@ -305,13 +316,20 @@ export class MainGameScene extends Phaser.Scene {
     }
   }
 
-  // 모든 기존 장애물(종류 무관)과 최소 거리를 두고, 통로 폭 안쪽에,
-  // 출구/시작 지점 안전 구역을 피해 스폰 위치를 찾습니다.
-  // 적당한 자리를 못 찾으면 null을 반환하고, 그 장애물은 건너뜁니다.
-  findSpawnPosition() {
-    const { worldWidth, worldHeight, exitZoneHeight } = gameConfig;
+  getSpawnYRange() {
+    const { worldHeight, exitZoneHeight } = gameConfig;
     const topLimit = exitZoneHeight + EXIT_SAFE_MARGIN;
     const bottomLimit = worldHeight - START_SAFE_MARGIN;
+    return { topLimit, bottomLimit };
+  }
+
+  // 모든 기존 장애물(종류 무관)과 최소 거리를 두고, 통로 폭 안쪽에,
+  // 출구/시작 지점 안전 구역을 피해 스폰 위치를 찾습니다.
+  // 신경/염증은 추가로, 이 위치에 배치해도 출구까지 지나갈 틈이 남는지(BFS) 확인합니다.
+  // 적당한 자리를 못 찾으면 null을 반환하고, 그 장애물은 건너뜁니다.
+  findSpawnPosition(type) {
+    const { worldWidth, worldHeight } = gameConfig;
+    const { topLimit, bottomLimit } = this.getSpawnYRange();
     if (bottomLimit <= topLimit) return null;
 
     for (let attempt = 0; attempt < SPAWN_ATTEMPTS; attempt += 1) {
@@ -322,9 +340,13 @@ export class MainGameScene extends Phaser.Scene {
       if (maxX <= minX) continue;
 
       const x = Phaser.Math.Between(minX, maxX);
-      if (this.isFarFromExistingObstacles(x, y)) {
-        return { x, y };
+      if (!this.isFarFromExistingObstacles(x, y)) continue;
+
+      if (type === OBSTACLE_TYPES.NERVE || type === OBSTACLE_TYPES.INFLAMMATION) {
+        if (!this.hasNavigablePath({ type, x, y })) continue;
       }
+
+      return { x, y };
     }
     return null;
   }
@@ -342,17 +364,85 @@ export class MainGameScene extends Phaser.Scene {
     return true;
   }
 
+  // 신경/염증은 기억 단계가 끝나면 투명해지지만 충돌 판정은 그대로 남기 때문에,
+  // 배치 시점에 반드시 출구까지 갈 수 있는 틈(플레이어 반지름만큼의 여유 포함)이
+  // 있어야 합니다. 장애물 몸체는 스폰 안전 구역 경계 너머로도 걸칠 수 있으므로,
+  // 검사 범위는 안전 구역이 아니라 실제 플레이어 시작 위치 ~ 출구 전체로 잡습니다.
+  hasNavigablePath(candidate) {
+    const { worldWidth, worldHeight, playerRadius, exitZoneHeight } = gameConfig;
+    const hazards = [...this.hazardFootprints, candidate];
+    const startY = worldHeight - playerRadius - 24;
+    const goalY = exitZoneHeight;
+
+    const isBlocked = (x, y) => {
+      const bounds = getPathwayBounds(worldWidth, worldHeight, y);
+      if (x < bounds.left || x > bounds.right) return true;
+      for (const h of hazards) {
+        if (h.type === OBSTACLE_TYPES.NERVE) {
+          const halfW = NERVE_FOOTPRINT.halfWidth + playerRadius;
+          const halfH = NERVE_FOOTPRINT.halfHeight + playerRadius;
+          if (Math.abs(x - h.x) < halfW && Math.abs(y - h.y) < halfH) return true;
+        } else {
+          const radius = INFLAMMATION_FOOTPRINT_RADIUS + playerRadius;
+          if (Phaser.Math.Distance.Between(x, y, h.x, h.y) < radius) return true;
+        }
+      }
+      return false;
+    };
+
+    const step = PATH_GRID_STEP;
+    const key = (x, y) => `${Math.round(x / step)},${Math.round(y / step)}`;
+    const visited = new Set();
+    const queue = [];
+
+    for (let x = 0; x <= worldWidth; x += step) {
+      if (!isBlocked(x, startY)) {
+        const k = key(x, startY);
+        if (!visited.has(k)) {
+          visited.add(k);
+          queue.push({ x, y: startY });
+        }
+      }
+    }
+
+    let head = 0;
+    while (head < queue.length) {
+      const { x, y } = queue[head];
+      head += 1;
+      if (y <= goalY) return true;
+
+      const neighbors = [
+        { x: x + step, y },
+        { x: x - step, y },
+        { x, y: y + step },
+        { x, y: y - step },
+      ];
+      for (const next of neighbors) {
+        if (next.x < 0 || next.x > worldWidth) continue;
+        if (next.y < 0 || next.y > worldHeight) continue;
+        const k = key(next.x, next.y);
+        if (visited.has(k)) continue;
+        if (isBlocked(next.x, next.y)) continue;
+        visited.add(k);
+        queue.push(next);
+      }
+    }
+    return false;
+  }
+
   spawnObstacle(type) {
-    const position = this.findSpawnPosition();
+    const position = this.findSpawnPosition(type);
     if (!position) return;
     const { x, y } = position;
 
     if (type === OBSTACLE_TYPES.NERVE) {
       if (this.nerveGroup.getLength() >= MAX_NERVES) return;
       this.nerveGroup.add(createNerve(this, x, y));
+      this.hazardFootprints.push({ type, x, y });
     } else if (type === OBSTACLE_TYPES.INFLAMMATION) {
       if (this.inflammationGroup.getLength() >= MAX_INFLAMMATIONS) return;
       this.inflammationGroup.add(createInflammation(this, x, y));
+      this.hazardFootprints.push({ type, x, y });
     } else if (type === OBSTACLE_TYPES.FOOD) {
       if (this.foodGroup.getLength() >= MAX_FOODS) return;
       this.foodGroup.add(createFood(this, x, y));

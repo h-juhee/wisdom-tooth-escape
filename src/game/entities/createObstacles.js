@@ -8,6 +8,15 @@ const NERVE_HEIGHT = 34;
 const NERVE_DRIFT_SPEED = 10; // 신경은 다른 장애물보다 훨씬 느리게, 거의 고정된 느낌으로 움직입니다.
 
 const INFLAMMATION_RADIUS = 22;
+
+// 장애물 스폰 시 실제 충돌 판정 크기와 동일한 값을 참조할 수 있도록 내보냅니다.
+// (MainGameScene의 경로 확보 검사가 여기 적힌 크기와 어긋나면 안전 지대 계산이 틀어집니다.)
+export const NERVE_FOOTPRINT = {
+  halfWidth: (NERVE_WIDTH * 1.1) / 2,
+  halfHeight: (NERVE_HEIGHT * 1.8) / 2,
+};
+export const INFLAMMATION_FOOTPRINT_RADIUS = INFLAMMATION_RADIUS;
+
 // 염증 시각 표현 중 세균 캐릭터 이미지가 선택될 확률 (나머지는 기존 도형 덩어리)
 const GERM_VARIANT_CHANCE = 0.5;
 
