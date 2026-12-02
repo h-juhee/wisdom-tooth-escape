@@ -27,11 +27,17 @@ export function createPlayer(scene, x, y) {
 
   const visual = scene.add.container(0, 0);
 
+  const aura = scene.add.graphics();
+  aura.fillStyle(0xffffff, 0.08);
+  aura.fillCircle(0, 0, radius + 7);
+  aura.lineStyle(2, 0xffd9e2, 0.55);
+  aura.strokeCircle(0, 0, radius + 5);
+
   const sprite = scene.add.sprite(0, 0, TEXTURE_KEYS.PLAYER);
   const spriteSize = radius * SPRITE_SIZE_FACTOR;
   sprite.setDisplaySize(spriteSize, spriteSize);
 
-  visual.add(sprite);
+  visual.add([aura, sprite]);
   container.add([shadow, visual]);
 
   scene.physics.add.existing(container);
@@ -49,6 +55,7 @@ export function createPlayer(scene, x, y) {
     repeat: -1,
     ease: "Sine.InOut",
   });
+  scene.tweens.add({ targets: aura, scale: { from: 0.92, to: 1.12 }, alpha: { from: 0.8, to: 0.2 }, duration: 950, yoyo: true, repeat: -1, ease: "Sine.InOut" });
 
   let invincibleBlinkEvent = null;
   let hitFlashTimer = null;

@@ -6,12 +6,19 @@ import { gameConfig } from "../config/gameConfig";
 // GameScreen 컴포넌트가 마운트될 때 호출하고, 언마운트될 때 game.destroy(true)로
 // 완전히 제거해야 캔버스와 이벤트 리스너가 중복/잔존하지 않습니다.
 export function createGame({ parent, hospitalConfig, callbacks, reduceMotion = false }) {
+  const displayDensity = Math.min(Math.max(globalThis.devicePixelRatio || 1, 2), 3);
+
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
     backgroundColor: "#ffe3e8",
     width: gameConfig.worldWidth,
     height: gameConfig.worldHeight,
+    resolution: displayDensity,
+    render: {
+      antialias: true,
+      roundPixels: false,
+    },
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,

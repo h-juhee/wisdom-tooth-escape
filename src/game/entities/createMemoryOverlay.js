@@ -3,6 +3,7 @@ import { gameConfig } from "../../config/gameConfig";
 
 const CARD_WIDTH_RATIO = 0.68;
 const CARD_HEIGHT = 132;
+const TEXT_RESOLUTION = 3;
 
 // 암기 단계에서 화면 중앙에 표시되는 안내 카드입니다.
 // 장애물은 통로 중앙 대부분에 걸쳐 무작위로 배치되기 때문에, 카드를 완전 불투명하게
@@ -20,17 +21,11 @@ export function createMemoryOverlay(scene, options = {}) {
   container.setDepth(DEPTH.overlay);
 
   // 화면을 어둡게 덮지 않는 아주 옅은 스크림 (장애물이 계속 보이도록 낮은 불투명도 유지)
-  const scrim = scene.add.graphics();
-  scrim.fillStyle(0x2a1f22, 0.06);
-  scrim.fillRect(-worldWidth / 2, -worldHeight / 2, worldWidth, worldHeight);
-
   const card = scene.add.graphics();
-  card.fillStyle(0xffffff, 0.55);
+  card.fillStyle(0x160d1d, 0);
   card.fillRoundedRect(-cardWidth / 2, -CARD_HEIGHT / 2, cardWidth, CARD_HEIGHT, 20);
-  card.lineStyle(2, 0xffffff, 0.9);
+  card.lineStyle(0, 0xffffff, 0);
   card.strokeRoundedRect(-cardWidth / 2, -CARD_HEIGHT / 2, cardWidth, CARD_HEIGHT, 20);
-
-  const textStroke = { stroke: "#ffffff", strokeThickness: 5 };
 
   const title = scene.add.text(0, -CARD_HEIGHT / 2 + 32, "", {
     fontFamily: "sans-serif",
@@ -39,9 +34,8 @@ export function createMemoryOverlay(scene, options = {}) {
     color: "#2b2b33",
     align: "center",
     wordWrap: { width: cardWidth - 20 },
-    ...textStroke,
   });
-  title.setOrigin(0.5);
+  title.setOrigin(0.5).setResolution(TEXT_RESOLUTION).setVisible(false);
 
   const subtitle = scene.add.text(0, -CARD_HEIGHT / 2 + 60, "", {
     fontFamily: "sans-serif",
@@ -50,30 +44,26 @@ export function createMemoryOverlay(scene, options = {}) {
     color: "#6b6b76",
     align: "center",
     wordWrap: { width: cardWidth - 20 },
-    ...textStroke,
-    strokeThickness: 4,
   });
-  subtitle.setOrigin(0.5);
+  subtitle.setOrigin(0.5).setResolution(TEXT_RESOLUTION).setVisible(false);
 
-  const countdownText = scene.add.text(0, 26, "", {
+  const countdownText = scene.add.text(0, 20, "", {
     fontFamily: "sans-serif",
-    fontSize: "36px",
+    fontSize: "54px",
     fontStyle: "bold",
-    color: "#5678e8",
-    ...textStroke,
+    color: "#ff6483",
   });
-  countdownText.setOrigin(0.5);
+  countdownText.setOrigin(0.5).setResolution(TEXT_RESOLUTION);
 
   const startText = scene.add.text(0, 6, "", {
     fontFamily: "sans-serif",
     fontSize: "22px",
     fontStyle: "bold",
-    color: "#5678e8",
-    ...textStroke,
+    color: "#ffffff",
   });
-  startText.setOrigin(0.5);
+  startText.setOrigin(0.5).setResolution(TEXT_RESOLUTION);
 
-  container.add([scrim, card, title, subtitle, countdownText, startText]);
+  container.add([card, title, subtitle, countdownText, startText]);
 
   function setMemorizeText() {
     title.setText("장애물 위치를 기억하세요!");

@@ -18,7 +18,7 @@ export const NERVE_FOOTPRINT = {
 export const INFLAMMATION_FOOTPRINT_RADIUS = INFLAMMATION_RADIUS;
 
 // 염증 시각 표현 중 세균 캐릭터 이미지가 선택될 확률 (나머지는 기존 도형 덩어리)
-const GERM_VARIANT_CHANCE = 0.5;
+const GERM_VARIANT_CHANCE = 0;
 
 // 신경은 아직 Phaser Graphics 도형이고, 염증은 도형/이미지 스프라이트를 무작위로 섞어 씁니다.
 // 추후 이미지를 더 추가할 때는 각 create*() 함수 안의 draw*() 헬퍼만 늘리면 되고,
@@ -51,6 +51,10 @@ export function createNerve(scene, x, y) {
   const glow = scene.add.graphics();
   drawGlowLayers(glow, 0, 0, NERVE_WIDTH, NERVE_HEIGHT, COLORS.nerveGlow, 2, 0.14);
 
+  const warning = scene.add.graphics();
+  warning.lineStyle(1.5, 0xff5377, 0.48);
+  warning.strokeEllipse(0, 0, NERVE_WIDTH + 18, NERVE_HEIGHT + 20);
+
   const line = scene.add.graphics();
   line.lineStyle(9, COLORS.nerveLine, 1);
   strokePointsPath(line, mainPoints);
@@ -74,7 +78,7 @@ export function createNerve(scene, x, y) {
   strokePointsPath(pulse, mainPoints);
   pulse.setAlpha(0);
 
-  container.add([glow, line, core, pulse]);
+  container.add([glow, warning, line, core, pulse]);
 
   scene.tweens.add({
     targets: pulse,
@@ -84,6 +88,7 @@ export function createNerve(scene, x, y) {
     repeat: -1,
     ease: "Sine.InOut",
   });
+  scene.tweens.add({ targets: warning, scale: { from: 0.86, to: 1.14 }, alpha: { from: 0.8, to: 0.12 }, duration: 1100, repeat: -1, ease: "Sine.Out" });
 
   scene.physics.add.existing(container);
   container.body.setSize(NERVE_WIDTH * 1.1, NERVE_HEIGHT * 1.8);
@@ -140,9 +145,13 @@ export function createInflammation(scene, x, y) {
   const glow = scene.add.graphics();
   drawGlowLayers(glow, 0, 0, r * 2, r * 2, COLORS.inflammationGlow, 2, 0.1);
 
+  const warning = scene.add.graphics();
+  warning.lineStyle(2, 0xff5a72, 0.55);
+  warning.strokeCircle(0, 0, r + 10);
+
   const visual = Math.random() < GERM_VARIANT_CHANCE ? drawGermSprite(scene, r) : drawInflammationBlob(scene, r);
 
-  container.add([glow, visual]);
+  container.add([glow, warning, visual]);
 
   scene.tweens.add({
     targets: container,
@@ -152,6 +161,7 @@ export function createInflammation(scene, x, y) {
     repeat: -1,
     ease: "Sine.InOut",
   });
+  scene.tweens.add({ targets: warning, scale: { from: 0.8, to: 1.35 }, alpha: { from: 0.75, to: 0 }, duration: 820, repeat: -1, ease: "Sine.Out" });
 
   scene.physics.add.existing(container);
   container.body.setCircle(r);

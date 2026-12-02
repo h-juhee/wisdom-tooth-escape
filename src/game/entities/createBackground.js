@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { COLORS, DEPTH } from "../constants";
+import { DEPTH } from "../constants";
 import { gameConfig } from "../../config/gameConfig";
 
 const WALL_BASE_WIDTH = 52;
@@ -7,85 +7,69 @@ const WALL_WOBBLE = 16;
 const WALL_WAVES = 4;
 
 function buildWallInnerPoints(worldWidth, worldHeight, side) {
-  const steps = 20;
   const points = [];
-  for (let i = 0; i <= steps; i += 1) {
-    const t = i / steps;
-    const y = t * worldHeight;
+  for (let i = 0; i <= 28; i += 1) {
+    const t = i / 28;
     const phase = side === "left" ? 0 : Math.PI;
-    const wobble = Math.sin(t * Math.PI * WALL_WAVES + phase) * WALL_WOBBLE;
-    const inner = WALL_BASE_WIDTH + wobble;
-    points.push({ x: side === "left" ? inner : worldWidth - inner, y });
+    const inner = WALL_BASE_WIDTH + Math.sin(t * Math.PI * WALL_WAVES + phase) * WALL_WOBBLE;
+    points.push({ x: side === "left" ? inner : worldWidth - inner, y: t * worldHeight });
   }
   return points;
 }
 
-// 잇몸 속 통로 배경: 중앙 통로(밝은 살구색) + 좌우 잇몸 벽(코랄 핑크, 굴곡진 형태)
 export function createBackground(scene) {
   const { worldWidth, worldHeight } = gameConfig;
-
-  // 중앙 통로: 위쪽이 살짝 더 밝은 세로 그라데이션
-  const pathway = scene.add.graphics();
-  pathway.setDepth(DEPTH.background);
-  pathway.fillGradientStyle(
-    COLORS.pathwayTop,
-    COLORS.pathwayTop,
-    COLORS.pathwayBottom,
-    COLORS.pathwayBottom,
-    1
-  );
+  const rng = new Phaser.Math.RandomDataGenerator(["living-gum-cave"]);
+  const pathway = scene.add.graphics().setDepth(DEPTH.background);
+  pathway.fillGradientStyle(0x241327, 0x241327, 0x4b2035, 0x4b2035, 1);
   pathway.fillRect(0, 0, worldWidth, worldHeight);
+  pathway.fillStyle(0xffd9d3, 0.05);
+  pathway.fillEllipse(worldWidth / 2, worldHeight / 2, 245, worldHeight * 1.12);
 
-  // 좌우 잇몸 벽 (굴곡진 폴리곤)
-  const walls = scene.add.graphics();
-  walls.setDepth(DEPTH.wallDetail);
+  for (let y = 105; y < worldHeight; y += 92) {
+    const width = 72 + (y / worldHeight) * 85;
+    pathway.lineStyle(1, 0xffa7b7, 0.12);
+    pathway.strokeEllipse(worldWidth / 2, y, width, 18);
+  }
 
+  for (let i = 0; i < 18; i += 1) {
+    const mote = scene.add.circle(rng.between(72, worldWidth - 72), rng.between(75, worldHeight - 15), rng.realInRange(1, 2.6), 0xffc2ce, rng.realInRange(0.12, 0.32));
+    mote.setDepth(DEPTH.background + 0.4);
+    scene.tweens.add({ targets: mote, y: mote.y - rng.between(16, 38), x: mote.x + rng.between(-8, 8), alpha: { from: mote.alpha, to: 0.04 }, duration: rng.between(1800, 3600), yoyo: true, repeat: -1, ease: "Sine.InOut" });
+  }
+
+  const walls = scene.add.graphics().setDepth(DEPTH.wallDetail);
   const leftPoints = buildWallInnerPoints(worldWidth, worldHeight, "left");
   const rightPoints = buildWallInnerPoints(worldWidth, worldHeight, "right");
-
-  walls.fillStyle(COLORS.gumWall, 1);
+  walls.fillGradientStyle(0x9f3157, 0xc94f70, 0x6e1d43, 0x8e2a51, 1);
   walls.fillPoints([{ x: 0, y: 0 }, ...leftPoints, { x: 0, y: worldHeight }], true, true);
   walls.fillPoints([{ x: worldWidth, y: 0 }, ...rightPoints, { x: worldWidth, y: worldHeight }], true, true);
+  walls.lineStyle(8, 0xff829c, 0.22); strokeWallEdge(walls, leftPoints); strokeWallEdge(walls, rightPoints);
+  walls.lineStyle(2, 0xffb2c0, 0.5); strokeWallEdge(walls, leftPoints); strokeWallEdge(walls, rightPoints);
 
-  // 벽 안쪽 가장자리에 옅은 그림자 라인을 그려 통로와의 경계를 강조합니다.
-  walls.lineStyle(3, COLORS.gumWallShade, 0.5);
-  strokeWallEdge(walls, leftPoints);
-  strokeWallEdge(walls, rightPoints);
-
-  // 벽면 하이라이트 점 패턴 (결정론적 의사난수 배치로 매번 동일하게 보이도록 함)
-  const dots = scene.add.graphics();
-  dots.setDepth(DEPTH.wallDetail);
-  const rng = new Phaser.Math.RandomDataGenerator(["gum-wall-dots"]);
-  for (let i = 0; i < 22; i += 1) {
-    const onLeft = i % 2 === 0;
-    const y = rng.between(10, worldHeight - 10);
-    const wobble = Math.sin((y / worldHeight) * Math.PI * WALL_WAVES + (onLeft ? 0 : Math.PI)) * WALL_WOBBLE;
-    const inner = WALL_BASE_WIDTH + wobble;
-    const margin = 10;
-    const x = onLeft
-      ? rng.between(margin, Math.max(margin + 1, inner - margin))
-      : worldWidth - rng.between(margin, Math.max(margin + 1, inner - margin));
-    dots.fillStyle(COLORS.gumWallHighlight, 0.35);
-    dots.fillCircle(x, y, rng.between(2, 4));
+  const detail = scene.add.graphics().setDepth(DEPTH.wallDetail + 0.1);
+  for (const side of ["left", "right"]) {
+    for (let i = 0; i < 9; i += 1) {
+      const y = rng.between(20, worldHeight - 20);
+      const x = side === "left" ? rng.between(8, 38) : rng.between(worldWidth - 38, worldWidth - 8);
+      detail.fillStyle(0xffa0b1, rng.realInRange(0.16, 0.4)); detail.fillCircle(x, y, rng.between(2, 5));
+      detail.lineStyle(1, 0x6f173b, 0.3); detail.beginPath(); detail.moveTo(x, y); detail.lineTo(x + (side === "left" ? 16 : -16), y + rng.between(-20, 20)); detail.strokePath();
+    }
   }
+
+  const vignette = scene.add.graphics().setDepth(DEPTH.effect - 1);
+  vignette.fillStyle(0x130817, 0.25); vignette.fillRect(0, 0, 12, worldHeight); vignette.fillRect(worldWidth - 12, 0, 12, worldHeight);
 }
 
 function strokeWallEdge(graphics, points) {
-  graphics.beginPath();
-  graphics.moveTo(points[0].x, points[0].y);
-  for (let i = 1; i < points.length; i += 1) {
-    graphics.lineTo(points[i].x, points[i].y);
-  }
+  graphics.beginPath(); graphics.moveTo(points[0].x, points[0].y);
+  for (let i = 1; i < points.length; i += 1) graphics.lineTo(points[i].x, points[i].y);
   graphics.strokePath();
 }
 
-// 좌/우 벽의 통로 안쪽 경계 x좌표(해당 y에서)를 반환합니다.
-// 장애물 스폰 시 통로 밖(벽 안)에 배치되지 않도록 MainGameScene에서 사용합니다.
 export function getPathwayBounds(worldWidth, worldHeight, y) {
   const t = Phaser.Math.Clamp(y / worldHeight, 0, 1);
-  const leftWobble = Math.sin(t * Math.PI * WALL_WAVES) * WALL_WOBBLE;
-  const rightWobble = Math.sin(t * Math.PI * WALL_WAVES + Math.PI) * WALL_WOBBLE;
-  const left = WALL_BASE_WIDTH + leftWobble + 14;
-  const right = worldWidth - (WALL_BASE_WIDTH + rightWobble + 14);
+  const left = WALL_BASE_WIDTH + Math.sin(t * Math.PI * WALL_WAVES) * WALL_WOBBLE + 14;
+  const right = worldWidth - (WALL_BASE_WIDTH + Math.sin(t * Math.PI * WALL_WAVES + Math.PI) * WALL_WOBBLE + 14);
   return { left, right };
 }

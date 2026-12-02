@@ -87,6 +87,7 @@ export class MainGameScene extends Phaser.Scene {
 
     this.player = createPlayer(this, worldWidth / 2, worldHeight - playerRadius - 24);
     this.player.container.body.setCollideWorldBounds(true);
+    this.createTargetReticle();
 
     this.nerveGroup = this.physics.add.group();
     this.inflammationGroup = this.physics.add.group();
@@ -118,7 +119,7 @@ export class MainGameScene extends Phaser.Scene {
       stroke: "#ffffff",
       strokeThickness: 4,
     });
-    this.nearExitText.setOrigin(0.5);
+    this.nearExitText.setOrigin(0.5).setResolution(3);
     this.nearExitText.setDepth(DEPTH.effect);
     this.nearExitText.setAlpha(0);
   }
@@ -133,7 +134,7 @@ export class MainGameScene extends Phaser.Scene {
       stroke: "#ffffff",
       strokeThickness: 4,
     });
-    this.hintText.setOrigin(0.5);
+    this.hintText.setOrigin(0.5).setResolution(3);
     this.hintText.setDepth(DEPTH.effect);
     this.hintText.setAlpha(0);
   }
@@ -159,20 +160,40 @@ export class MainGameScene extends Phaser.Scene {
     ]);
   }
 
+  createTargetReticle() {
+    this.targetReticle = this.add.graphics().setDepth(DEPTH.effect).setAlpha(0);
+    this.targetReticle.lineStyle(2, 0xffffff, 0.75);
+    this.targetReticle.strokeCircle(0, 0, 12);
+    this.targetReticle.lineStyle(1, 0xff6685, 0.8);
+    this.targetReticle.beginPath();
+    this.targetReticle.moveTo(-17, 0); this.targetReticle.lineTo(-7, 0);
+    this.targetReticle.moveTo(17, 0); this.targetReticle.lineTo(7, 0);
+    this.targetReticle.moveTo(0, -17); this.targetReticle.lineTo(0, -7);
+    this.targetReticle.moveTo(0, 17); this.targetReticle.lineTo(0, 7);
+    this.targetReticle.strokePath();
+  }
+
   handlePointerDown(pointer) {
     this.pointerActive = true;
     this.pointerTarget.x = pointer.x;
     this.pointerTarget.y = pointer.y;
+    if (this.phase === PHASE.PLAYING) {
+      this.tweens.killTweensOf(this.targetReticle);
+      this.targetReticle.setPosition(pointer.x, pointer.y).setScale(1.4).setAlpha(0.9);
+      this.tweens.add({ targets: this.targetReticle, scale: 0.85, alpha: 0.2, duration: 380, ease: "Cubic.Out" });
+    }
   }
 
   handlePointerMove(pointer) {
     if (!this.pointerActive) return;
     this.pointerTarget.x = pointer.x;
     this.pointerTarget.y = pointer.y;
+    this.targetReticle.setPosition(pointer.x, pointer.y);
   }
 
   handlePointerUp() {
     this.pointerActive = false;
+    this.tweens.add({ targets: this.targetReticle, alpha: 0, duration: 180 });
   }
 
   // ===== 기억력 단계 시퀀스 =====
@@ -456,6 +477,10 @@ export class MainGameScene extends Phaser.Scene {
 
     this.health -= 1;
     this.player.playHitEffect();
+    if (!this.reduceMotion) {
+      this.cameras.main.shake(140, 0.009);
+      this.cameras.main.flash(90, 255, 78, 103, false);
+    }
     this.player.setInvincible(true);
     this.revealObstacle(obstacleContainer, gameConfig.hitRevealDuration);
     this.reportHud(true);
@@ -553,6 +578,9 @@ export class MainGameScene extends Phaser.Scene {
         health: Math.max(0, this.health),
         isSlowed: this.isSlowed,
         phase: this.phase,
+        progress: this.player
+          ? Math.round(Phaser.Math.Clamp(1 - this.player.container.y / gameConfig.worldHeight, 0, 1) * 100)
+          : 0,
       });
     }
   }

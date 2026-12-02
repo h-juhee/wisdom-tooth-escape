@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { COLORS, DEPTH, OBSTACLE_TYPES, TEXTURE_KEYS } from "../constants";
+import { COLORS, DEPTH, OBSTACLE_TYPES } from "../constants";
 import { gameConfig } from "../../config/gameConfig";
 
 const FOOD_RADIUS = 12;
@@ -49,15 +49,7 @@ function drawSeed(scene, radius) {
   return gfx;
 }
 
-// 초콜릿 (이미지 스프라이트)
-function drawChocolate(scene, radius) {
-  const sprite = scene.add.sprite(0, 0, TEXTURE_KEYS.FOOD_CHOCOLATE);
-  const size = radius * 2.3;
-  sprite.setDisplaySize(size, size);
-  return sprite;
-}
-
-const FOOD_VARIANTS = [drawLeaf, drawCrumb, drawSeed, drawChocolate];
+const FOOD_VARIANTS = [drawLeaf, drawCrumb, drawSeed];
 
 // 음식물: 채소 잎 / 빵 부스러기 / 고기·씨앗 조각 / 초콜릿 중 하나를 무작위로 그립니다.
 // 닿으면 체력 대신 이동 속도만 잠시 감소시키는 가벼운 방해 요소입니다.
@@ -67,7 +59,11 @@ export function createFood(scene, x, y) {
 
   const drawVariant = Phaser.Utils.Array.GetRandom(FOOD_VARIANTS);
   const piece = drawVariant(scene, FOOD_RADIUS);
-  container.add(piece);
+  const halo = scene.add.graphics();
+  halo.lineStyle(1, 0xffc36c, 0.4);
+  halo.strokeCircle(0, 0, FOOD_RADIUS + 6);
+  container.add([halo, piece]);
+  scene.tweens.add({ targets: halo, scale: { from: 0.85, to: 1.25 }, alpha: { from: 0.7, to: 0.08 }, duration: 1200, yoyo: true, repeat: -1 });
 
   scene.physics.add.existing(container);
   container.body.setCircle(FOOD_RADIUS);

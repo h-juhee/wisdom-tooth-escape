@@ -37,7 +37,7 @@ body {
 }
 
 body {
-  background: var(--color-bg);
+  background: var(--color-card);
   color: var(--color-text);
   min-height: 100svh;
   line-height: 1.5;
@@ -63,11 +63,9 @@ a {
   outline-offset: 2px;
 }
 
-/* 앱 전체를 모바일에서는 화면 전체 너비, 데스크톱에서는 최대 480px로 가운데 정렬합니다. */
+/* 앱 전체가 뷰포트 너비를 사용하도록 구성합니다. */
 .app-shell {
   flex: 1;
-  display: flex;
-  justify-content: center;
   width: 100%;
 }
 
@@ -79,20 +77,10 @@ a {
 
 .app-frame {
   width: 100%;
-  max-width: 480px;
   min-height: 100svh;
   background: var(--color-card);
   display: flex;
   flex-direction: column;
-  box-shadow: 0 0 0 1px var(--color-border);
-}
-
-@media (min-width: 481px) {
-  .app-frame {
-    min-height: min(100svh, 900px);
-    margin: 16px 0;
-    border-radius: var(--radius-lg);
-  }
 }
 
 /* 게임 플레이 화면에서는 콘텐츠 높이에 맞춰 카드 높이가 줄어들도록
@@ -107,6 +95,9 @@ a {
   flex-direction: column;
   align-items: center;
   gap: 16px;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
   padding: 28px 24px 32px;
   text-align: center;
 }
@@ -249,6 +240,7 @@ a {
 /* 게임 화면: 게임판이 하나의 완성된 UI로 보이도록 HUD와 캔버스를 같은 톤으로 묶습니다. */
 .game-screen {
   flex: none;
+  max-width: 960px;
   padding: 12px 14px 14px;
   gap: 10px;
 }
@@ -298,6 +290,35 @@ a {
 .game-board {
   position: relative;
   width: 100%;
+}
+
+.memory-copy {
+  position: absolute;
+  z-index: 2;
+  top: calc(50% - 34px);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(252px, calc(100% - 48px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-text);
+  text-align: center;
+  pointer-events: none;
+}
+
+.memory-copy strong {
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.memory-copy span {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
 }
 
 .hud-slow-badge {
@@ -464,3 +485,75 @@ a {
     scroll-behavior: auto !important;
   }
 }
+
+/* 2026 game-skin refresh */
+body {
+  background: #110b1d;
+  background-image: radial-gradient(circle at 50% -10%, #40234f 0, #160e23 48%, #0c0813 100%);
+}
+
+.app-frame { background: transparent; color: #fff; }
+.screen { position: relative; overflow: hidden; padding: 32px 24px; }
+.screen-title { color: #fff; letter-spacing: -.035em; }
+.screen-description { color: #bcb3c8; }
+.eyebrow, .intro-kicker {
+  color: #ff879e; font-size: 11px; font-weight: 900; letter-spacing: .2em;
+}
+
+.intro-screen { justify-content: center; min-height: 100svh; gap: 13px; isolation: isolate; }
+.ambient-orb { position: absolute; z-index: -1; border-radius: 50%; filter: blur(2px); opacity: .35; }
+.ambient-orb--one { width: 260px; height: 260px; top: -100px; right: -120px; background: #9b3d79; }
+.ambient-orb--two { width: 210px; height: 210px; bottom: -100px; left: -100px; background: #293c8f; }
+.hospital-badge {
+  position: absolute; top: 24px; left: 24px; padding: 7px 12px 7px 7px;
+  border: 1px solid rgba(255,255,255,.12); border-radius: 999px; background: rgba(255,255,255,.06);
+}
+.hospital-logo { width: 28px; height: 28px; background: linear-gradient(135deg,#ff718f,#8065ff); }
+.hospital-name { color: #d5cfdd; font-size: 12px; }
+.intro-kicker { margin-top: 46px; }
+.intro-hero { position: relative; width: 150px; height: 150px; margin: 2px 0 0; background: radial-gradient(circle at 40% 35%,#ff9eb0,#d94f70 65%,#8d264d); box-shadow: 0 25px 65px rgba(226,72,108,.35), inset 0 2px 0 rgba(255,255,255,.35); }
+.intro-hero::before,.intro-hero::after { content:""; position:absolute; width:16px; height:16px; border-radius:50%; background:#b9365c; box-shadow: inset 0 2px 4px rgba(72,14,37,.25); }
+.intro-hero::before { left:22px; top:39px; }.intro-hero::after { right:23px; bottom:33px; width:11px; height:11px; }
+.tooth-character { font-size: 75px; filter: drop-shadow(0 12px 8px rgba(71,15,38,.3)); animation: tooth-float 2.6s ease-in-out infinite; }
+.hero-spark { position:absolute; color:#ffe59f; text-shadow:0 0 15px #ffc85e; animation:spark 1.8s ease-in-out infinite; }
+.hero-spark--one { top:13px; right:8px; font-size:22px; }.hero-spark--two { bottom:15px; left:11px; font-size:13px; animation-delay:.6s; }
+.intro-title { font-size: clamp(40px, 11vw, 58px); line-height:.96; margin: 3px 0; text-transform: uppercase; }
+.intro-title em { color:#ff7992; font-style:normal; text-shadow:0 8px 32px rgba(255,75,113,.28); }
+.intro-description { font-size:14px; line-height:1.75; }
+.intro-meta { display:flex; align-items:center; gap:12px; color:#aaa0b7; font-size:12px; margin:4px 0 8px; }
+.intro-meta b { color:#fff; font-size:15px; }.intro-meta i { width:3px; height:3px; background:#62586e; border-radius:50%; }
+.btn-hero { max-width:390px; min-height:58px; justify-content:space-between; padding:14px 22px; background:linear-gradient(105deg,#ff4f73,#d9366d); box-shadow:0 14px 35px rgba(219,42,91,.28); border:1px solid rgba(255,255,255,.18); }
+.btn-hero:hover { transform:translateY(-2px); filter:brightness(1.08); }
+.intro-footnote { margin:0; color:#6f6579; font-size:11px; }
+
+.guide-screen { justify-content:center; min-height:100svh; gap:8px; }
+.guide-list { gap:10px; margin:18px 0 10px; }
+.guide-item { position:relative; background:linear-gradient(120deg,rgba(255,255,255,.09),rgba(255,255,255,.035)); border:1px solid rgba(255,255,255,.09); border-radius:18px; padding:16px 16px 16px 14px; }
+.guide-step { align-self:flex-start; color:#736b7f; font:800 10px/1 var(--font-sans); letter-spacing:.08em; }
+.guide-icon { width:42px; height:42px; display:grid; place-items:center; background:#26192f; border-radius:13px; }
+.guide-copy { display:flex; flex:1; flex-direction:column; gap:3px; }.guide-copy strong { color:#fff; font-size:15px; }.guide-copy small { color:#9d94a8; font-size:12px; line-height:1.5; }
+.danger-legend { width:100%; display:flex; justify-content:center; flex-wrap:wrap; gap:10px 18px; margin:0 0 14px; color:#9d94a8; font-size:11px; }
+.legend-dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:4px; }.legend-dot--red{background:#ff4d6d;box-shadow:0 0 8px #ff4d6d}.legend-dot--brown{background:#b88247}
+
+.game-screen { padding:10px 14px 16px; gap:8px; overflow:visible; }
+.game-topline { width:100%; display:flex; justify-content:space-between; color:#6f657a; font-size:9px; font-weight:900; letter-spacing:.14em; }
+.game-topline b { color:#ff7992; }
+.game-hud { border-color:rgba(255,255,255,.09); background:rgba(29,18,38,.88); box-shadow:0 10px 35px rgba(0,0,0,.3); color:#fff; }
+.hud-time,.hud-time-value { color:#fff; }.heart { filter:drop-shadow(0 0 5px rgba(255,79,115,.35)); }
+.progress-track { position:relative; width:calc(100% - 28px); height:3px; margin:4px 14px 5px; background:#33263d; border-radius:9px; }
+.progress-track span { display:block; height:100%; background:linear-gradient(90deg,#ff5274,#ffc17d); border-radius:9px; transition:width .2s linear; box-shadow:0 0 10px #ff5274; }
+.progress-track i { position:absolute; top:50%; transform:translate(-50%,-50%); font-style:normal; font-size:16px; transition:left .2s linear; filter:drop-shadow(0 2px 2px #0008); }
+.game-board { padding:5px; border:1px solid rgba(255,255,255,.1); background:#211529; border-radius:22px; box-shadow:0 18px 45px rgba(0,0,0,.35); }
+.game-canvas-wrap { border-radius:17px; height:min(68vh,640px); }
+.memory-copy { background:rgba(24,13,32,.88); border:1px solid rgba(255,255,255,.13); border-radius:18px; padding:15px 13px; backdrop-filter:blur(12px); color:#fff; }
+.memory-copy small { color:#ff7891; font-size:9px; font-weight:900; letter-spacing:.2em; }.memory-copy strong { color:#fff; }.memory-copy span { color:#aaa0b5; }
+.hud-slow-badge { background:#2e1720; color:#ff9b71; border:1px solid #713041; }
+.control-hint { margin:2px 0 0; color:#62596c; font-size:10px; }
+.game-screen.is-danger .game-hud { animation:danger-pulse .75s ease-in-out infinite alternate; border-color:rgba(255,61,91,.45); }
+
+.result-screen { justify-content:center; min-height:100svh; }.result-stat { background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.08); }.result-stat dt{color:#948a9f}.result-stat dd{color:#fff}.checkpoint-section,.reservation-cta{border-color:rgba(255,255,255,.1)}.checkpoint-item{background:rgba(255,255,255,.06)}
+
+@keyframes tooth-float { 50% { transform:translateY(-7px) rotate(3deg); } }
+@keyframes spark { 50% { transform:scale(1.45) rotate(20deg); opacity:.45; } }
+@keyframes danger-pulse { to { box-shadow:0 0 28px rgba(255,47,80,.24); } }
+@media (min-width:721px){.app-frame{max-width:760px;margin:0 auto;box-shadow:0 0 100px rgba(0,0,0,.35)}}

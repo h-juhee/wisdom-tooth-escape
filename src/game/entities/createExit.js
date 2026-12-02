@@ -40,7 +40,7 @@ export function createExit(scene) {
     fontStyle: "bold",
     color: "#4f9fd6",
   });
-  label.setOrigin(0.5);
+  label.setOrigin(0.5).setResolution(3);
 
   container.add([glow, nearFlash, opening, arrow, label]);
 
